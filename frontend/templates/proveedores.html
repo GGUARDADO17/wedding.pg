@@ -1,0 +1,263 @@
+{% extends "base.html" %}
+{% block title %}Proveedores — Boda 💍{% endblock %}
+{% block extra_css %}
+<style>
+.prov-menu-btn {
+  background:rgba(242,213,216,0.15);border:none;color:var(--blush);
+  width:28px;height:28px;border-radius:50%;cursor:pointer;font-size:16px;
+  display:flex;align-items:center;justify-content:center;
+  transition:background 0.15s;position:relative;
+}
+.prov-menu-btn:hover{background:rgba(242,213,216,0.3);}
+.prov-dropdown {
+  position:absolute;top:34px;right:0;background:white;
+  border-radius:var(--radius-sm);box-shadow:0 6px 24px rgba(44,40,38,0.18);
+  border:1px solid var(--stone);min-width:140px;z-index:200;
+  display:none;overflow:hidden;
+}
+.prov-dropdown.open{display:block;}
+.prov-dropdown a {
+  display:flex;align-items:center;gap:9px;padding:10px 14px;
+  font-size:13px;color:var(--dark);text-decoration:none;cursor:pointer;
+  transition:background 0.12s;border:none;background:none;width:100%;text-align:left;
+}
+.prov-dropdown a:hover{background:var(--ivory-dark);}
+.prov-dropdown a.danger{color:#C0392B;}
+.prov-dropdown a.danger:hover{background:#FDE8E8;}
+.prov-dropdown hr{border:none;border-top:1px solid var(--stone);margin:2px 0;}
+</style>
+{% endblock %}
+{% block content %}
+<div class="topbar">
+  <div class="topbar-title"><i class="fa-solid fa-store" style="color:var(--rose);font-size:20px"></i> <span>Proveedores</span></div>
+  <div class="topbar-actions">
+    <button class="btn btn-primary" onclick="openModal('modalProveedor')"><i class="fa-solid fa-plus"></i> Nuevo Proveedor</button>
+  </div>
+</div>
+<div class="page-content">
+  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:20px;">
+    {% if not proveedores %}
+    <div style="grid-column:1/-1;text-align:center;padding:60px 20px;color:var(--slate);">
+      <div style="font-size:48px;margin-bottom:16px;">🏪</div>
+      <div style="font-family:'Playfair Display',serif;font-size:20px;color:var(--rose-dark);margin-bottom:8px;">No hay proveedores registrados</div>
+      <div style="font-size:13px;margin-bottom:20px;">Agrega tu primer proveedor usando el botón de arriba</div>
+      <button class="btn btn-primary" onclick="openModal('modalProveedor')"><i class="fa-solid fa-plus"></i> Agregar Proveedor</button>
+    </div>
+    {% endif %}
+    {% for p in proveedores %}
+    <div class="card" style="position:relative;overflow:visible;">
+      <div style="background:linear-gradient(135deg,#3D2B2E,#5C3D42);padding:18px 20px 14px;border-radius:var(--radius) var(--radius) 0 0;position:relative;">
+        <div style="display:flex;align-items:center;gap:10px;padding-right:36px;">
+          <div style="width:40px;height:40px;background:rgba(242,213,216,0.2);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;">🏪</div>
+          <div style="min-width:0;">
+            <div style="font-family:'Playfair Display',serif;font-size:16px;color:var(--blush);font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{p.nombre}}</div>
+            <div style="font-size:11px;color:rgba(242,213,216,0.5);">{{p.id}}{% if p.categoria %} · {{p.categoria}}{% endif %}</div>
+          </div>
+        </div>
+        <!-- THREE DOTS MENU -->
+        <div style="position:absolute;top:14px;right:12px;">
+          <button class="prov-menu-btn" onclick="toggleMenu('menu-{{p.id}}',event)" title="Opciones">
+            <i class="fa-solid fa-ellipsis-vertical" style="font-size:13px;pointer-events:none;"></i>
+          </button>
+          <div class="prov-dropdown" id="menu-{{p.id}}">
+            <a onclick='editarProveedor(this)' data-record='{{p|tojson|e}}'>
+              <i class="fa-solid fa-pen" style="font-size:12px;color:var(--gold-deep);width:14px"></i> Editar
+            </a>
+            <hr>
+            <a class="danger" onclick="confirmarEliminarProv('{{p.id}}','{{p.nombre}}')">
+              <i class="fa-solid fa-trash" style="font-size:12px;width:14px"></i> Eliminar
+            </a>
+          </div>
+        </div>
+      </div>
+      <div style="padding:14px 20px;display:flex;flex-direction:column;gap:8px;">
+        {% if p.encargado %}<div style="display:flex;gap:8px;align-items:center;font-size:13px;"><i class="fa-solid fa-user" style="color:var(--mauve);width:14px;font-size:12px"></i> {{p.encargado}}</div>{% endif %}
+        {% if p.telefono and p.telefono != '' %}
+        <div style="display:flex;gap:8px;align-items:center;font-size:13px;">
+          <i class="fa-solid fa-phone" style="color:var(--sage);width:14px;font-size:12px"></i>
+          <span>{{p.telefono}}</span>
+          <a href="https://wa.me/{{ p.telefono|replace('-','')|replace(' ','')|replace('+','') }}" target="_blank"
+             style="margin-left:auto;width:24px;height:24px;background:#25D366;border-radius:6px;display:flex;align-items:center;justify-content:center;text-decoration:none;flex-shrink:0;">
+            <i class="fa-brands fa-whatsapp" style="color:white;font-size:13px"></i>
+          </a>
+          <a href="tel:{{p.telefono}}"
+             style="width:24px;height:24px;background:var(--sage-dark);border-radius:6px;display:flex;align-items:center;justify-content:center;text-decoration:none;flex-shrink:0;">
+            <i class="fa-solid fa-phone" style="color:white;font-size:11px"></i>
+          </a>
+        </div>
+        {% endif %}
+        {% if p.correo and p.correo != '' %}<div style="display:flex;gap:8px;align-items:center;font-size:13px;"><i class="fa-solid fa-envelope" style="color:var(--gold);width:14px;font-size:12px"></i><a href="mailto:{{p.correo}}" style="color:var(--rose-dark);text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{p.correo}}</a></div>{% endif %}
+        {% if p.direccion and p.direccion != '' %}<div style="display:flex;gap:8px;align-items:center;font-size:13px;"><i class="fa-solid fa-location-dot" style="color:var(--rose);width:14px;font-size:12px"></i>{{p.direccion}}</div>{% endif %}
+        {% if p.notas and p.notas != '' %}<div style="margin-top:2px;padding:7px 10px;background:var(--ivory-dark);border-radius:var(--radius-sm);font-size:12px;color:var(--slate);font-style:italic;">{{p.notas}}</div>{% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- MODAL NUEVO PROVEEDOR -->
+<div class="modal-overlay" id="modalProveedor">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>🏪 Nuevo Proveedor</h3>
+      <button class="modal-close" onclick="closeModal('modalProveedor')"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group full"><label class="form-label">Nombre *</label><input class="form-input" id="p_nombre" placeholder="Nombre completo / empresa" required></div>
+        <div class="form-group"><label class="form-label">Teléfono</label><input class="form-input" id="p_tel" placeholder="+502 5555-0001"></div>
+        <div class="form-group"><label class="form-label">Correo</label><input class="form-input" id="p_correo" type="email" placeholder="contacto@mail.com"></div>
+        <div class="form-group"><label class="form-label">Persona Encargada</label><input class="form-input" id="p_enc" placeholder="Nombre del contacto"></div>
+        <div class="form-group"><label class="form-label">Categoría</label>
+          <select class="form-select" id="p_cat"><option value="">Sin categoría</option>{% for cat in categorias %}<option>{{cat}}</option>{% endfor %}</select></div>
+        <div class="form-group full"><label class="form-label">Dirección</label><input class="form-input" id="p_dir" placeholder="Dirección completa"></div>
+        <div class="form-group full"><label class="form-label">Notas</label><textarea class="form-textarea" id="p_notas" placeholder="Información adicional..."></textarea></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('modalProveedor')">Cancelar</button>
+      <button class="btn btn-sage" onclick="guardarProveedor()"><i class="fa-solid fa-floppy-disk"></i> Guardar Proveedor</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL EDITAR PROVEEDOR -->
+<div class="modal-overlay" id="modalEditarProv">
+  <div class="modal">
+    <div class="modal-header" style="background:linear-gradient(135deg,#1A4A2E,#2D7A4A)">
+      <h3>✏️ Editar Proveedor</h3>
+      <button class="modal-close" onclick="closeModal('modalEditarProv')"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="edit_prov_id">
+      <div class="form-grid">
+        <div class="form-group full"><label class="form-label">Nombre *</label><input class="form-input" id="edit_prov_nombre" required></div>
+        <div class="form-group"><label class="form-label">Teléfono</label><input class="form-input" id="edit_prov_tel"></div>
+        <div class="form-group"><label class="form-label">Correo</label><input class="form-input" id="edit_prov_correo" type="email"></div>
+        <div class="form-group"><label class="form-label">Persona Encargada</label><input class="form-input" id="edit_prov_enc"></div>
+        <div class="form-group"><label class="form-label">Categoría</label>
+          <select class="form-select" id="edit_prov_cat"><option value="">Sin categoría</option>{% for cat in categorias %}<option>{{cat}}</option>{% endfor %}</select></div>
+        <div class="form-group full"><label class="form-label">Dirección</label><input class="form-input" id="edit_prov_dir"></div>
+        <div class="form-group full"><label class="form-label">Notas</label><textarea class="form-textarea" id="edit_prov_notas"></textarea></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('modalEditarProv')">Cancelar</button>
+      <button class="btn btn-sage" onclick="guardarEditarProv()"><i class="fa-solid fa-floppy-disk"></i> Guardar Cambios</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL CONFIRMAR ELIMINAR -->
+<div class="modal-overlay" id="modalEliminarProv">
+  <div class="modal" style="max-width:380px;">
+    <div class="modal-header" style="background:linear-gradient(135deg,#7B1A1A,#C0392B)">
+      <h3>🗑️ Eliminar Proveedor</h3>
+      <button class="modal-close" onclick="closeModal('modalEliminarProv')"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="modal-body" style="text-align:center;padding:28px;">
+      <p style="font-size:14px;margin-bottom:8px;">¿Eliminar este proveedor?</p>
+      <p id="elimProvNombre" style="font-weight:600;color:var(--rose-dark);margin-bottom:4px;"></p>
+      <p style="font-size:12px;color:var(--slate)">Esta acción no se puede deshacer.</p>
+      <input type="hidden" id="elimProvId">
+    </div>
+    <div class="modal-footer" style="justify-content:center;">
+      <button class="btn btn-outline" onclick="closeModal('modalEliminarProv')">Cancelar</button>
+      <button class="btn btn-sm" style="background:#C0392B;color:white;padding:10px 24px;border-radius:50px;" onclick="eliminarProv()">Sí, eliminar</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+// Close dropdown when clicking outside
+document.addEventListener('click', () => {
+  document.querySelectorAll('.prov-dropdown.open').forEach(d => d.classList.remove('open'));
+});
+
+function toggleMenu(id, e) {
+  e.stopPropagation();
+  const menu = document.getElementById(id);
+  const wasOpen = menu.classList.contains('open');
+  document.querySelectorAll('.prov-dropdown.open').forEach(d => d.classList.remove('open'));
+  if(!wasOpen) menu.classList.add('open');
+}
+
+function editarProveedor(el) {
+  const p = JSON.parse(el.getAttribute('data-record').replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&amp;/g,'&'));
+  document.getElementById('edit_prov_id').value    = p.id;
+  document.getElementById('edit_prov_nombre').value = p.nombre;
+  document.getElementById('edit_prov_tel').value    = p.telefono||'';
+  document.getElementById('edit_prov_correo').value = p.correo||'';
+  document.getElementById('edit_prov_enc').value    = p.encargado||'';
+  document.getElementById('edit_prov_cat').value    = p.categoria||'';
+  document.getElementById('edit_prov_dir').value    = p.direccion||'';
+  document.getElementById('edit_prov_notas').value  = p.notas||'';
+  document.querySelectorAll('.prov-dropdown.open').forEach(d=>d.classList.remove('open'));
+  openModal('modalEditarProv');
+}
+
+async function guardarEditarProv() {
+  const nombre = document.getElementById('edit_prov_nombre').value.trim();
+  if(!nombre){showToast('El nombre es obligatorio','error');return;}
+  const data = {
+    id:       document.getElementById('edit_prov_id').value,
+    nombre,
+    telefono: document.getElementById('edit_prov_tel').value,
+    correo:   document.getElementById('edit_prov_correo').value,
+    encargado:document.getElementById('edit_prov_enc').value,
+    categoria:document.getElementById('edit_prov_cat').value,
+    direccion:document.getElementById('edit_prov_dir').value,
+    notas:    document.getElementById('edit_prov_notas').value,
+  };
+  let j;
+  try {
+    const res = await fetch('/api/proveedor/update',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+    j = await res.json();
+  } catch(e){ showToast('Error de conexión','error'); return; }
+  if(j.success){showToast('✅ Proveedor actualizado');closeModal('modalEditarProv');setTimeout(()=>location.reload(),1200);}
+  else showToast('Error: '+(j.error||'intenta de nuevo'),'error');
+}
+
+function confirmarEliminarProv(id, nombre) {
+  const total = document.querySelectorAll('.card').length;
+  if(total <= 1){showToast('Debe quedar al menos 1 proveedor registrado','error');return;}
+  document.getElementById('elimProvId').value = id;
+  document.getElementById('elimProvNombre').textContent = nombre;
+  document.querySelectorAll('.prov-dropdown.open').forEach(d=>d.classList.remove('open'));
+  openModal('modalEliminarProv');
+}
+
+async function eliminarProv() {
+  const id = document.getElementById('elimProvId').value;
+  let j;
+  try {
+    const res = await fetch('/api/proveedor/delete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id})});
+    j = await res.json();
+  } catch(e){ showToast('Error de conexión','error'); return; }
+  if(j.success){showToast('Proveedor eliminado');closeModal('modalEliminarProv');setTimeout(()=>location.reload(),1200);}
+  else showToast('Error: '+(j.error||''),'error');
+}
+
+async function guardarProveedor() {
+  const nombre = document.getElementById('p_nombre').value.trim();
+  if(!nombre){showToast('Ingresa el nombre del proveedor','error');return;}
+  const data = {
+    nombre,
+    telefono:  document.getElementById('p_tel').value,
+    correo:    document.getElementById('p_correo').value,
+    encargado: document.getElementById('p_enc').value,
+    categoria: document.getElementById('p_cat').value,
+    direccion: document.getElementById('p_dir').value,
+    notas:     document.getElementById('p_notas').value,
+  };
+  let j;
+  try {
+    const res = await fetch('/api/proveedor/add',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+    j = await res.json();
+  } catch(e){ showToast('Error de conexión','error'); return; }
+  if(j.success){showToast('✅ Proveedor guardado');closeModal('modalProveedor');setTimeout(()=>location.reload(),1200);}
+  else showToast('Error: '+(j.error||'intenta de nuevo'),'error');
+}
+</script>
+{% endblock %}

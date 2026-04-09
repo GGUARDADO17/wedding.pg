@@ -1,0 +1,562 @@
+{% extends "base.html" %}
+{% block title %}Administrador — Boda 💍{% endblock %}
+{% block extra_css %}
+<style>
+.admin-section { margin-bottom:32px; }
+.admin-tabs { display:flex; gap:4px; margin-bottom:20px; border-bottom:2px solid var(--ivory-dark); }
+.tab-btn {
+  padding:10px 24px; border:none; background:transparent; cursor:pointer;
+  font-family:'Jost',sans-serif; font-size:14px; font-weight:500; color:var(--slate);
+  border-bottom:3px solid transparent; margin-bottom:-2px; transition:all 0.2s;
+}
+.tab-btn.active { color:var(--rose-dark); border-bottom-color:var(--rose); }
+.tab-btn:hover  { color:var(--rose); }
+.tab-content { display:none; }
+.tab-content.active { display:block; }
+.edit-row td { padding:8px 10px; }
+.edit-input { width:100%; padding:6px 10px; border:1.5px solid var(--ivory-dark); border-radius:8px;
+  font-family:'Jost',sans-serif; font-size:12px; background:var(--ivory); }
+.edit-input:focus { border-color:var(--blush-deep); outline:none; background:white; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="topbar">
+  <div class="topbar-title"><i class="fa-solid fa-sliders" style="color:var(--gold);font-size:20px"></i> <span>Panel de</span> Administración</div>
+  <div class="topbar-actions">
+    <a href="/presupuesto" class="btn btn-outline btn-sm"><i class="fa-solid fa-arrow-left"></i> Volver</a>
+  </div>
+</div>
+<div class="page-content">
+
+  <!-- TABS -->
+  <div class="admin-tabs">
+    <button class="tab-btn active" onclick="showTab('tab-config')">⚙️ Configuración</button>
+    <button class="tab-btn" onclick="showTab('tab-gastos')">📋 Editar Gastos</button>
+    <button class="tab-btn" onclick="showTab('tab-proveedores')">🏪 Editar Proveedores</button>
+  </div>
+
+  <!-- TAB 1: CONFIGURACIÓN -->
+  <div class="tab-content active" id="tab-config">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;">
+      <div class="card">
+        <div class="card-header"><div class="card-title">💍 Información de la Boda</div></div>
+        <div class="card-body">
+          <div class="form-grid">
+            <div class="form-group full">
+              <label class="form-label">Título del Presupuesto</label>
+              <input class="form-input" id="cfg_titulo" value="{{ config.get('titulo_presupuesto','Presupuesto Boda 2025') }}" placeholder="Ej. Presupuesto Boda 2025">
+              <small style="color:var(--slate);font-size:11px;">Este título aparece en todo el sistema</small>
+            </div>
+            <div class="form-group full">
+              <label class="form-label">Nombres de los Novios</label>
+              <input class="form-input" id="cfg_novios" value="{{ config.get('nombres_novios','') }}" placeholder="Ej. Ana & Carlos">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Fecha de la Boda</label>
+              <input class="form-input" id="cfg_fecha" type="date" value="{{ config.get('fecha_boda','') }}">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Total de Invitados</label>
+              <input class="form-input" id="cfg_invitados" type="number" value="{{ config.get('total_invitados','') }}" placeholder="150">
+            </div>
+          </div>
+
+          <div style="margin-top:18px;padding:16px;background:var(--ivory-dark);border-radius:var(--radius-sm);border:1.5px solid var(--blush-deep);">
+            <div style="font-size:11px;font-weight:600;color:var(--rose-dark);letter-spacing:0.8px;text-transform:uppercase;margin-bottom:12px;">
+              💰 Monto Total del Presupuesto Global
+            </div>
+            <div style="display:flex;gap:10px;align-items:center;">
+              <span style="font-size:14px;font-weight:600;color:var(--slate)">$</span>
+              <input class="form-input" id="cfg_presupuesto_total" type="number" min="0" step="100"
+                value="{{ config.get('presupuesto_total','') }}"
+                placeholder="Ej. 50000"
+                style="flex:1;font-size:16px;font-weight:600;color:var(--rose-dark);">
+              <span style="font-size:11px;color:var(--slate);white-space:nowrap">USD</span>
+            </div>
+            <small style="color:var(--slate);font-size:11px;margin-top:6px;display:block;">
+              Este es el techo máximo del presupuesto total de tu boda. Se muestra como referencia en el dashboard.
+            </small>
+          </div>
+
+          <div style="margin-top:16px;display:flex;justify-content:flex-end;">
+            <button class="btn btn-primary" onclick="guardarConfig()">
+              <i class="fa-solid fa-floppy-disk"></i> Guardar Todo
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="card-title">📊 Resumen Rápido</div></div>
+        <div class="card-body">
+          <div style="display:flex;flex-direction:column;gap:16px;">
+            {% set total_real = registros|sum(attribute='real') %}
+            {% set total_ab   = registros|sum(attribute='abonado') %}
+            {% set total_pend = registros|sum(attribute='saldo') %}
+            <div style="display:flex;justify-content:space-between;padding:12px 16px;background:var(--ivory-dark);border-radius:var(--radius-sm);">
+              <span style="font-size:13px;color:var(--slate)">Total gastos registrados</span>
+              <strong>{{ registros|length }}</strong>
+            </div>
+            <div style="display:flex;justify-content:space-between;padding:12px 16px;background:var(--ivory-dark);border-radius:var(--radius-sm);">
+              <span style="font-size:13px;color:var(--slate)">Total proveedores</span>
+              <strong>{{ proveedores|length }}</strong>
+            </div>
+            <div style="display:flex;justify-content:space-between;padding:12px 16px;background:var(--lgreen,#D5EDD8);border-radius:var(--radius-sm);">
+              <span style="font-size:13px;color:#27643A">Total abonado</span>
+              <strong style="color:#27643A">${{"%.0f"|format(total_ab)}}</strong>
+            </div>
+            <div style="display:flex;justify-content:space-between;padding:12px 16px;background:var(--lred,#FADBD8);border-radius:var(--radius-sm);">
+              <span style="font-size:13px;color:#8B3333">Saldo pendiente</span>
+              <strong style="color:#8B3333">${{"%.0f"|format(total_pend)}}</strong>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 2: EDITAR GASTOS -->
+  <div class="tab-content" id="tab-gastos">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">📋 Todos los Gastos — Edición Directa</div>
+        <button class="btn btn-primary btn-sm" onclick="openModal('modalNuevoGasto')"><i class="fa-solid fa-plus"></i> Nuevo</button>
+      </div>
+
+  <div id="bulk-bar-gastos" style="display:none;background:var(--lyellow,#FEF9E7);border:1px solid var(--champagne);border-radius:var(--radius-sm);padding:8px 16px;margin-bottom:10px;align-items:center;justify-content:space-between;gap:12px;">
+    <span style="font-size:13px;font-weight:500;" id="bulk-count-g">0 seleccionados</span>
+    <button class="btn btn-sm" style="background:#C0392B;color:white;border:none;" onclick="eliminarSeleccionados()">
+      <i class="fa-solid fa-trash"></i> Eliminar seleccionados
+    </button>
+  </div>
+      <div class="table-wrap">
+        <table id="tablaGastos">
+          <thead><tr>
+            <th style="width:36px;text-align:center"><input type="checkbox" onchange="toggleAllRows(this,'chk-row')" title="Seleccionar todos"></th><th>ID</th><th>Descripción</th><th>Categoría</th><th>Proveedor</th>
+            <th>Presupuestado</th><th>Real</th><th>Abonado</th><th>Estado</th><th>Vencimiento</th><th>Acciones</th>
+          </tr></thead>
+          <tbody>
+          {% if not registros %}
+        <tr id="empty-row" class="empty-state-row">
+          <td colspan="20" style="text-align:center;padding:50px 20px;">
+            <div style="font-size:36px;margin-bottom:12px;">💐</div>
+            <div style="font-family:'Playfair Display',Georgia,serif;font-size:17px;color:var(--rose-dark);margin-bottom:6px;">No hay gastos registrados</div>
+            <div style="font-size:13px;color:var(--slate);margin-bottom:16px;">Agrega gastos desde la sección Presupuesto</div>
+            <button class="btn btn-primary" onclick="window.location='/presupuesto'"><i class="fa-solid fa-plus"></i> Ir a Presupuesto</button>
+          </td>
+        </tr>
+          {% endif %}
+          {% for r in registros %}
+          <tr id="row-{{r.id}}">
+            <td style="width:36px;text-align:center"><input type="checkbox" class="chk-row" value="{{r.id}}" onchange="updateBulkBar()"></td>
+            <td style="font-family:'Cormorant Garamond',serif;color:var(--rose-dark);font-weight:600;white-space:nowrap">{{r.id}}</td>
+            <td style="max-width:160px;"><div style="font-weight:500;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{r.descripcion}}</div><div style="font-size:11px;color:var(--slate)">{{r.subcategoria}}</div></td>
+            <td><span style="font-size:11px;background:var(--lavender);padding:3px 8px;border-radius:50px;color:#5A4870">{{r.categoria}}</span></td>
+            <td style="font-size:12px;white-space:nowrap">{{r.proveedor}}</td>
+            <td style="font-size:13px">${{"%.0f"|format(r.presupuestado)}}</td>
+            <td style="font-size:13px;font-weight:600;color:var(--rose-dark)">${{"%.0f"|format(r.real)}}</td>
+            <td style="font-size:13px;color:var(--sage-dark)">${{"%.0f"|format(r.abonado)}}</td>
+            <td>
+              {% set st = r.estado|lower %}
+              <span class="badge badge-{% if 'pagado'==st %}pagado{% elif 'parcial' in st %}parcial{% elif 'vencido'==st %}vencido{% elif 'adelantado'==st %}adelantado{% else %}pendiente{% endif %}">{{r.estado}}</span>
+            </td>
+            <td style="font-size:12px;color:var(--slate);white-space:nowrap">{{r.fecha_vencimiento}}</td>
+            <td>
+              <div style="display:flex;gap:6px;">
+                <button class="btn btn-outline btn-sm" style="border-color:var(--gold);color:var(--gold-deep)" onclick='abrirEditGasto(this)' data-record='{{r|tojson|e}}'>✏️ Editar</button>
+                <button class="btn btn-sm" style="background:#FDE8E8;color:#C0392B;border:1.5px solid #F5B7B1;" onclick="confirmarEliminarAdmin('{{r.id}}','{{r.descripcion}}')">🗑️</button>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 3: EDITAR PROVEEDORES -->
+  <div class="tab-content" id="tab-proveedores">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">🏪 Gestión de Proveedores</div>
+        <button class="btn btn-sage btn-sm" onclick="openModal('modalNuevoProv')"><i class="fa-solid fa-plus"></i> Nuevo</button>
+      </div>
+
+  <div id="bulk-bar-provs" style="display:none;background:var(--lyellow,#FEF9E7);border:1px solid var(--champagne);border-radius:var(--radius-sm);padding:8px 16px;margin-bottom:10px;align-items:center;justify-content:space-between;gap:12px;">
+    <span style="font-size:13px;font-weight:500;" id="bulk-count-p">0 seleccionados</span>
+    <button class="btn btn-sm" style="background:#C0392B;color:white;border:none;" onclick="eliminarProvSeleccionados()">
+      <i class="fa-solid fa-trash"></i> Eliminar seleccionados
+    </button>
+  </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th style="width:36px;text-align:center"><input type="checkbox" onchange="toggleAllRows(this,'chk-prov')" title="Seleccionar todos"></th><th>ID</th><th>Nombre</th><th>Teléfono</th><th>Correo</th><th>Encargado</th><th>Categoría</th><th>Dirección</th><th>Acciones</th></tr></thead>
+          <tbody>
+          {% if not proveedores %}
+        <tr id="empty-row" class="empty-state-row">
+          <td colspan="20" style="text-align:center;padding:50px 20px;">
+            <div style="font-size:36px;margin-bottom:12px;">🏪</div>
+            <div style="font-family:'Playfair Display',Georgia,serif;font-size:17px;color:var(--rose-dark);margin-bottom:6px;">No hay proveedores registrados</div>
+            <div style="font-size:13px;color:var(--slate);margin-bottom:16px;">Agrega tu primer proveedor usando el botón de arriba</div>
+            <button class="btn btn-primary" onclick="openModal('modalNuevoProv')"><i class="fa-solid fa-plus"></i> Nuevo Proveedor</button>
+          </td>
+        </tr>
+          {% endif %}
+          {% for p in proveedores %}
+          <tr>
+            <td style="width:36px;text-align:center"><input type="checkbox" class="chk-prov" value="{{p.id}}" onchange="updateBulkBar()"></td>
+            <td style="font-family:'Cormorant Garamond',serif;color:var(--rose-dark);font-weight:600">{{p.id}}</td>
+            <td style="font-weight:500">{{p.nombre}}</td>
+            <td style="font-size:12px">{{p.telefono}}</td>
+            <td style="font-size:12px"><a href="mailto:{{p.correo}}" style="color:var(--rose-dark);text-decoration:none">{{p.correo}}</a></td>
+            <td style="font-size:12px">{{p.encargado}}</td>
+            <td><span style="font-size:11px;background:var(--lavender);padding:3px 8px;border-radius:50px;color:#5A4870">{{p.categoria}}</span></td>
+            <td style="font-size:12px;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{p.direccion}}</td>
+            <td>
+              <div style="display:flex;gap:6px;">
+                <button class="btn btn-outline btn-sm" style="border-color:var(--gold);color:var(--gold-deep)" onclick='abrirEditProv(this)' data-record='{{p|tojson|e}}'>✏️</button>
+                <button class="btn btn-sm" style="background:#FDE8E8;color:#C0392B;border:1.5px solid #F5B7B1;" onclick="confirmarEliminarProv('{{p.id}}','{{p.nombre}}')">🗑️</button>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL EDITAR GASTO (Admin) -->
+<div class="modal-overlay" id="modalEditGasto">
+  <div class="modal" style="max-width:680px;">
+    <div class="modal-header" style="background:linear-gradient(135deg,#6B4C1E,#9A7230)">
+      <h3>✏️ Editar Gasto</h3>
+      <button class="modal-close" onclick="closeModal('modalEditGasto')"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="ag_id">
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="form-label">Categoría</label>
+          <select class="form-select" id="ag_cat" onchange="loadSubcatsAdmin()">
+            {% for cat in categorias %}<option>{{cat}}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="form-group"><label class="form-label">Subcategoría</label><select class="form-select" id="ag_subcat"><option>—</option></select></div>
+        <div class="form-group full"><label class="form-label">Descripción</label><input class="form-input" id="ag_desc"></div>
+        <div class="form-group"><label class="form-label">Proveedor</label><input class="form-input" id="ag_prov"></div>
+        <div class="form-group"><label class="form-label">Contacto</label><input class="form-input" id="ag_contacto"></div>
+        <div class="form-group"><label class="form-label">Teléfono</label><input class="form-input" id="ag_tel"></div>
+        <div class="form-group"><label class="form-label">Correo</label><input class="form-input" id="ag_correo"></div>
+        <div class="form-group"><label class="form-label">Encargado</label><input class="form-input" id="ag_enc"></div>
+        <div class="form-group"><label class="form-label">Presupuestado</label><input class="form-input" id="ag_pres" type="number" min="0"></div>
+        <div class="form-group"><label class="form-label">Negociado</label><input class="form-input" id="ag_neg" type="number" min="0"></div>
+        <div class="form-group"><label class="form-label">Monto Real</label><input class="form-input" id="ag_real" type="number" min="0"></div>
+        <div class="form-group"><label class="form-label">Estado</label>
+          <select class="form-select" id="ag_estado"><option>Pendiente</option><option>Pago parcial</option><option>Pagado</option><option>Adelantado</option><option>Vencido</option></select></div>
+        <div class="form-group"><label class="form-label">Prioridad</label>
+          <select class="form-select" id="ag_prio"><option>Alta</option><option>Media</option><option>Baja</option></select></div>
+        <div class="form-group"><label class="form-label">Método Pago</label>
+          <select class="form-select" id="ag_metodo"><option>—</option><option>Transferencia</option><option>Cheque</option><option>Efectivo</option><option>Tarjeta</option></select></div>
+        <div class="form-group"><label class="form-label">Fecha Vencimiento</label><input class="form-input" id="ag_venc" type="date"></div>
+        <div class="form-group full"><label class="form-label">Notas</label><textarea class="form-textarea" id="ag_notas"></textarea></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('modalEditGasto')">Cancelar</button>
+      <button class="btn btn-gold" onclick="guardarEditGasto()"><i class="fa-solid fa-floppy-disk"></i> Guardar Cambios</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL EDITAR PROVEEDOR -->
+<div class="modal-overlay" id="modalEditProv">
+  <div class="modal">
+    <div class="modal-header" style="background:linear-gradient(135deg,#1A4A2E,#2D7A4A)">
+      <h3>✏️ Editar Proveedor</h3>
+      <button class="modal-close" onclick="closeModal('modalEditProv')"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="ep_id">
+      <div class="form-grid">
+        <div class="form-group full"><label class="form-label">Nombre *</label><input class="form-input" id="ep_nombre" required></div>
+        <div class="form-group"><label class="form-label">Teléfono</label><input class="form-input" id="ep_tel"></div>
+        <div class="form-group"><label class="form-label">Correo</label><input class="form-input" id="ep_correo" type="email"></div>
+        <div class="form-group"><label class="form-label">Persona Encargada</label><input class="form-input" id="ep_enc"></div>
+        <div class="form-group"><label class="form-label">Categoría</label>
+          <select class="form-select" id="ep_cat"><option value="">Sin categoría</option>{% for cat in categorias %}<option>{{cat}}</option>{% endfor %}</select></div>
+        <div class="form-group full"><label class="form-label">Dirección</label><input class="form-input" id="ep_dir"></div>
+        <div class="form-group full"><label class="form-label">Notas</label><textarea class="form-textarea" id="ep_notas"></textarea></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('modalEditProv')">Cancelar</button>
+      <button class="btn btn-sage" onclick="guardarEditProv()"><i class="fa-solid fa-floppy-disk"></i> Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL NUEVO PROVEEDOR (Admin) -->
+<div class="modal-overlay" id="modalNuevoProv">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>🏪 Nuevo Proveedor</h3>
+      <button class="modal-close" onclick="closeModal('modalNuevoProv')"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group full"><label class="form-label">Nombre *</label><input class="form-input" id="np_nombre" required></div>
+        <div class="form-group"><label class="form-label">Teléfono</label><input class="form-input" id="np_tel"></div>
+        <div class="form-group"><label class="form-label">Correo</label><input class="form-input" id="np_correo" type="email"></div>
+        <div class="form-group"><label class="form-label">Encargado</label><input class="form-input" id="np_enc"></div>
+        <div class="form-group"><label class="form-label">Categoría</label>
+          <select class="form-select" id="np_cat"><option value="">—</option>{% for cat in categorias %}<option>{{cat}}</option>{% endfor %}</select></div>
+        <div class="form-group full"><label class="form-label">Dirección</label><input class="form-input" id="np_dir"></div>
+        <div class="form-group full"><label class="form-label">Notas</label><textarea class="form-textarea" id="np_notas"></textarea></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('modalNuevoProv')">Cancelar</button>
+      <button class="btn btn-sage" onclick="guardarNuevoProv()"><i class="fa-solid fa-floppy-disk"></i> Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL CONFIRMAR ELIMINAR -->
+<div class="modal-overlay" id="modalConfEliminar">
+  <div class="modal" style="max-width:380px;">
+    <div class="modal-header" style="background:linear-gradient(135deg,#7B1A1A,#C0392B)">
+      <h3>⚠️ Confirmar Eliminación</h3>
+      <button class="modal-close" onclick="closeModal('modalConfEliminar')"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="modal-body" style="text-align:center;padding:28px;">
+      <p style="font-size:14px;margin-bottom:8px;">¿Eliminar permanentemente?</p>
+      <p id="confElimDesc" style="font-weight:600;color:var(--rose-dark);"></p>
+      <input type="hidden" id="confElimId"><input type="hidden" id="confElimTipo">
+    </div>
+    <div class="modal-footer" style="justify-content:center;">
+      <button class="btn btn-outline" onclick="closeModal('modalConfEliminar')">Cancelar</button>
+      <button class="btn btn-sm" style="background:#C0392B;color:white;padding:10px 24px;border-radius:50px;" onclick="ejecutarEliminar()">Sí, eliminar</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const CATS = {{ categorias|tojson }};
+
+async function eliminarSeleccionados() {
+  const ids = [...document.querySelectorAll('.chk-row:checked')].map(c=>c.value);
+  if(!ids.length) return;
+  const totalRows = document.querySelectorAll('.chk-row').length;
+  if(ids.length >= totalRows){showToast('Debe quedar al menos 1 gasto registrado','error');return;}
+  if(!confirm('¿Eliminar '+ids.length+' gasto(s)?')) return;
+  let ok=0;
+  for(const id of ids){
+    try{const res=await fetch('/api/registro/delete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id})});const j=await res.json();if(j.success)ok++;}catch(e){}
+  }
+  showToast(ok+' gasto(s) eliminado(s)');
+  setTimeout(()=>location.reload(),1000);
+}
+
+async function eliminarProvSeleccionados() {
+  const ids = [...document.querySelectorAll('.chk-prov:checked')].map(c=>c.value);
+  if(!ids.length) return;
+  const totalProvs = document.querySelectorAll('.chk-prov').length;
+  if(ids.length >= totalProvs){showToast('Debe quedar al menos 1 proveedor','error');return;}
+  if(!confirm('¿Eliminar '+ids.length+' proveedor(es)?')) return;
+  let ok=0;
+  for(const id of ids){
+    try{const res=await fetch('/api/proveedor/delete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id})});const j=await res.json();if(j.success)ok++;}catch(e){}
+  }
+  showToast(ok+' proveedor(es) eliminado(s)');
+  setTimeout(()=>location.reload(),1000);
+}
+
+function toggleAllRows(source, cls) {
+  document.querySelectorAll('.'+cls).forEach(c=>c.checked=source.checked);
+  updateBulkBar();
+}
+
+function updateBulkBar() {
+  const gastoSel = document.querySelectorAll('.chk-row:checked').length;
+  const provSel  = document.querySelectorAll('.chk-prov:checked').length;
+  const barG = document.getElementById('bulk-bar-gastos');
+  const barP = document.getElementById('bulk-bar-provs');
+  if(barG){barG.style.display=gastoSel>0?'flex':'none';const el=document.getElementById('bulk-count-g');if(el)el.textContent=gastoSel+' seleccionado'+(gastoSel!==1?'s':'');}
+  if(barP){barP.style.display=provSel>0?'flex':'none';const el=document.getElementById('bulk-count-p');if(el)el.textContent=provSel+' seleccionado'+(provSel!==1?'s':'');}
+}
+
+function showTab(id) {
+  document.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  event.target.classList.add('active');
+  sessionStorage.setItem('adminTab', id);
+}
+function restoreTab() {
+  const t = sessionStorage.getItem('adminTab');
+  if(t && document.getElementById(t)) {
+    document.querySelectorAll('.tab-content').forEach(x=>x.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(x=>x.classList.remove('active'));
+    document.getElementById(t).classList.add('active');
+    const idx = {'tab-config':0,'tab-gastos':1,'tab-proveedores':2}[t]||0;
+    document.querySelectorAll('.tab-btn')[idx].classList.add('active');
+  }
+}
+document.addEventListener('DOMContentLoaded', restoreTab);
+
+async function guardarConfig() {
+  const data={
+    titulo_presupuesto:  document.getElementById('cfg_titulo').value,
+    nombres_novios:      document.getElementById('cfg_novios').value,
+    fecha_boda:          document.getElementById('cfg_fecha').value,
+    total_invitados:     document.getElementById('cfg_invitados').value,
+    presupuesto_total:   document.getElementById('cfg_presupuesto_total').value,
+  };
+  let j;
+  try {
+    const res = await fetch('/api/config/update',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+    j = await res.json();
+  } catch(e) { showToast('Error de conexión','error'); return; }
+  if(j.success){
+    showToast('✅ Configuración guardada correctamente');
+    // Flash the save button
+    const btn = document.querySelector('[onclick="guardarConfig()"]');
+    if(btn){ btn.style.background='var(--sage-dark)'; setTimeout(()=>btn.style.background='',1500); }
+  } else showToast('Error: '+(j.error||'intenta de nuevo'),'error');
+}
+
+function loadSubcatsAdmin() {
+  const cat=document.getElementById('ag_cat').value, sel=document.getElementById('ag_subcat');
+  sel.innerHTML='<option>—</option>';
+  if(cat&&CATS[cat]) CATS[cat].forEach(s=>sel.appendChild(new Option(s,s)));
+}
+
+function abrirEditGasto(btn) {
+  const r = JSON.parse(btn.getAttribute('data-record').replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&amp;/g,'&'));
+  document.getElementById('ag_id').value=r.id;
+  document.getElementById('ag_cat').value=r.categoria; loadSubcatsAdmin();
+  setTimeout(()=>{document.getElementById('ag_subcat').value=r.subcategoria;},50);
+  document.getElementById('ag_desc').value=r.descripcion;
+  document.getElementById('ag_prov').value=r.proveedor;
+  document.getElementById('ag_contacto').value=r.contacto;
+  document.getElementById('ag_tel').value=r.telefono;
+  document.getElementById('ag_correo').value=r.correo;
+  document.getElementById('ag_enc').value=r.encargado;
+  document.getElementById('ag_pres').value=r.presupuestado;
+  document.getElementById('ag_neg').value=r.negociado;
+  document.getElementById('ag_real').value=r.real;
+  document.getElementById('ag_estado').value=r.estado;
+  document.getElementById('ag_prio').value=r.prioridad;
+  document.getElementById('ag_metodo').value=r.metodo||'—';
+  document.getElementById('ag_venc').value=r.fecha_vencimiento;
+  document.getElementById('ag_notas').value=r.notas;
+  openModal('modalEditGasto');
+}
+
+async function guardarEditGasto() {
+  const data={id:document.getElementById('ag_id').value,
+    categoria:document.getElementById('ag_cat').value,
+    subcategoria:document.getElementById('ag_subcat').value,
+    descripcion:document.getElementById('ag_desc').value,
+    proveedor:document.getElementById('ag_prov').value,
+    contacto:document.getElementById('ag_contacto').value,
+    telefono:document.getElementById('ag_tel').value,
+    correo:document.getElementById('ag_correo').value,
+    encargado:document.getElementById('ag_enc').value,
+    presupuestado:parseFloat(document.getElementById('ag_pres').value)||0,
+    negociado:parseFloat(document.getElementById('ag_neg').value)||0,
+    real:parseFloat(document.getElementById('ag_real').value)||0,
+    estado:document.getElementById('ag_estado').value,
+    prioridad:document.getElementById('ag_prio').value,
+    metodo:document.getElementById('ag_metodo').value,
+    fecha_vencimiento:document.getElementById('ag_venc').value,
+    notas:document.getElementById('ag_notas').value};
+  let j;
+  try { const res=await fetch('/api/registro/update',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}); j=await res.json(); }
+  catch(e){ showToast('Error de conexión','error'); return; }
+  if(j.success){showToast('✅ Gasto actualizado correctamente');closeModal('modalEditGasto');setTimeout(()=>location.reload(),1200);}
+  else{showToast('Error al actualizar: '+(j.error||'intenta de nuevo'),'error');}
+}
+
+function confirmarEliminarAdmin(id,desc){
+  document.getElementById('confElimId').value=id;
+  document.getElementById('confElimTipo').value='gasto';
+  document.getElementById('confElimDesc').textContent=id+' — '+desc;
+  openModal('modalConfEliminar');
+}
+
+function confirmarEliminarProv(id,nombre){
+  document.getElementById('confElimId').value=id;
+  document.getElementById('confElimTipo').value='proveedor';
+  document.getElementById('confElimDesc').textContent=id+' — '+nombre;
+  openModal('modalConfEliminar');
+}
+
+async function ejecutarEliminar(){
+  const id=document.getElementById('confElimId').value;
+  const tipo=document.getElementById('confElimTipo').value;
+  if(tipo==='gasto'){
+    const total=document.querySelectorAll('#tablaGastos tbody tr[id^="row-"]').length;
+    if(total<=1){showToast('Debe quedar al menos 1 gasto','error');closeModal('modalConfEliminar');return;}
+  }
+  if(tipo==='proveedor'){
+    const total=document.querySelectorAll('.chk-prov').length;
+    if(total<=1){showToast('Debe quedar al menos 1 proveedor','error');closeModal('modalConfEliminar');return;}
+  }
+  const url=tipo==='gasto'?'/api/registro/delete':'/api/proveedor/delete';
+  let j;
+  try{const res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id})});j=await res.json();}
+  catch(e){showToast('Error de conexión','error');return;}
+  if(j.success){showToast('Eliminado correctamente');closeModal('modalConfEliminar');setTimeout(()=>location.reload(),1200);}
+  else showToast('Error al eliminar: '+(j.error||''),'error');
+}
+
+function abrirEditProv(btn){
+  const p = JSON.parse(btn.getAttribute('data-record').replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&amp;/g,'&'));
+  document.getElementById('ep_id').value=p.id;
+  document.getElementById('ep_nombre').value=p.nombre;
+  document.getElementById('ep_tel').value=p.telefono;
+  document.getElementById('ep_correo').value=p.correo;
+  document.getElementById('ep_enc').value=p.encargado;
+  document.getElementById('ep_cat').value=p.categoria;
+  document.getElementById('ep_dir').value=p.direccion;
+  document.getElementById('ep_notas').value=p.notas;
+  openModal('modalEditProv');
+}
+
+async function guardarEditProv(){
+  const data={id:document.getElementById('ep_id').value,
+    nombre:document.getElementById('ep_nombre').value,
+    telefono:document.getElementById('ep_tel').value,
+    correo:document.getElementById('ep_correo').value,
+    encargado:document.getElementById('ep_enc').value,
+    categoria:document.getElementById('ep_cat').value,
+    direccion:document.getElementById('ep_dir').value,
+    notas:document.getElementById('ep_notas').value};
+  let j;
+  try { const res=await fetch('/api/proveedor/update',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}); j=await res.json(); }
+  catch(e){ showToast('Error de conexión','error'); return; }
+  if(j.success){showToast('✅ Proveedor actualizado');closeModal('modalEditProv');setTimeout(()=>location.reload(),1200);}
+  else{showToast('Error al actualizar: '+(j.error||''),'error');}
+}
+
+async function guardarNuevoProv(){
+  const nombre=document.getElementById('np_nombre').value.trim();
+  if(!nombre){showToast('Ingresa el nombre','error');return;}
+  const data={nombre,telefono:document.getElementById('np_tel').value,
+    correo:document.getElementById('np_correo').value,
+    encargado:document.getElementById('np_enc').value,
+    categoria:document.getElementById('np_cat').value,
+    direccion:document.getElementById('np_dir').value,
+    notas:document.getElementById('np_notas').value};
+  let j;
+  try { const res=await fetch('/api/proveedor/add',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}); j=await res.json(); }
+  catch(e){ showToast('Error de conexión','error'); return; }
+  if(j.success){showToast('✅ Proveedor guardado');closeModal('modalNuevoProv');setTimeout(()=>location.reload(),1200);}
+  else{showToast('Error al guardar: '+(j.error||''),'error');}
+}
+</script>
+{% endblock %}
