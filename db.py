@@ -221,13 +221,24 @@ def get_proveedores():
     conn.close()
     return rows
 
+def _next_id(conn, table, prefix, substr_start):
+    """Get next unique ID safely for both SQLite and PostgreSQL."""
+    try:
+        rows = fetchall(conn, f"SELECT id FROM {table} WHERE id LIKE '{prefix}%'")
+        nums = []
+        for r in rows:
+            try: nums.append(int(str(r["id"])[substr_start:]))
+            except: pass
+        mx = max(nums) if nums else 0
+    except:
+        mx = 0
+    return mx + 1
+
 def add_proveedor(data):
     init_db()
     conn = get_conn()
-    # Use MAX numeric suffix to avoid duplicates after deletions
-    row = fetchone(conn, "SELECT MAX(CAST(SUBSTR(id,6) AS INTEGER)) as mx FROM proveedores WHERE id LIKE 'PROV-%'")
-    mx = int(row["mx"]) if row and row["mx"] else 0
-    new_id = f"PROV-{mx+1:03d}"
+    n = _next_id(conn, "proveedores", "PROV-", 5)
+    new_id = f"PROV-{n:03d}"
     q = "INSERT INTO proveedores VALUES(?,?,?,?,?,?,?,?)"
     if USE_PG: q = q.replace("?","%s")
     execute(conn, q, (new_id, data.get("nombre",""), data.get("telefono",""),
@@ -255,10 +266,8 @@ def delete_proveedor(prov_id):
 def add_registro(data):
     init_db()
     conn = get_conn()
-    # Use MAX numeric suffix to avoid duplicates after deletions
-    row = fetchone(conn, "SELECT MAX(CAST(SUBSTR(id,3) AS INTEGER)) as mx FROM presupuesto WHERE id LIKE 'B-%'")
-    mx = int(row["mx"]) if row and row["mx"] else 0
-    new_id = f"B-{mx+1:03d}"
+    n = _next_id(conn, "presupuesto", "B-", 2)
+    new_id = f"B-{n:03d}"
     real = float(data.get("real", 0))
     q = '''INSERT INTO presupuesto
         (id,titulo,categoria,subcategoria,descripcion,proveedor,contacto,telefono,correo,encargado,
