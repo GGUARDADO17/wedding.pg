@@ -222,17 +222,29 @@ def get_proveedores():
     return rows
 
 def _next_id(conn, table, prefix, substr_start):
-    """Get next unique ID safely for both SQLite and PostgreSQL."""
+    """Get next unique ID - works with SQLite Row, dict (psycopg2 RealDictRow), and tuple."""
     try:
-        rows = fetchall(conn, f"SELECT id FROM {table} WHERE id LIKE '{prefix}%'")
+        c = conn.cursor()
+        c.execute(f"SELECT id FROM {table}")
+        all_rows = c.fetchall()
         nums = []
-        for r in rows:
-            try: nums.append(int(str(r["id"])[substr_start:]))
-            except: pass
-        mx = max(nums) if nums else 0
-    except:
-        mx = 0
-    return mx + 1
+        for row in all_rows:
+            try:
+                # Handle sqlite3.Row, dict (psycopg2 RealDictRow), and plain tuple
+                if hasattr(row, 'keys'):          # sqlite3.Row or RealDictRow
+                    id_val = row['id']
+                elif isinstance(row, dict):        # plain dict
+                    id_val = row.get('id','')
+                else:                              # tuple/list
+                    id_val = row[0]
+                if str(id_val).startswith(prefix):
+                    nums.append(int(str(id_val)[substr_start:]))
+            except:
+                pass
+        return (max(nums) if nums else 0) + 1
+    except Exception as e:
+        import time
+        return int(time.time() * 1000) % 90000 + 10000
 
 def add_proveedor(data):
     init_db()
